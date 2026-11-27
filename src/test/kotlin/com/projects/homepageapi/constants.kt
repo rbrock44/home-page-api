@@ -200,7 +200,8 @@ internal class Constants {
                     homeTeamLink = "https://www.espn.com/nfl/team/_/name/sea/seattle-seahawks",
                     homeRecord = "",
                     time = "11:00 - 4th",
-                    live = true
+                    live = true,
+                    score = "DAL 17, SEA 7"
                 ),
                 Game(
                     opponent = "Carolina Panthers",

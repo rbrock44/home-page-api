@@ -289,7 +289,8 @@ class ScrapingHelperService(
                     homeTeamLink = home.path("team").path("links").path(0).path("href").asText(),
                     homeRecord = "",
                     time = getApiGameTime(event.path("competitions").path(0), home, away),
-                    live = event.path("competitions").path(0).path("status").path("type").path("state").asText() == "in",
+                    live = isLive(event),
+                    score = if (isLive(event)) getScore(home, away) else "",
                     gameLink = getGameLink(event)
                 )
             )
@@ -320,12 +321,19 @@ class ScrapingHelperService(
         }?.path("href")?.asText() ?: ""
     }
 
+    private fun isLive(event: JsonNode): Boolean {
+        return event.path("competitions").path(0).path("status").path("type").path("state").asText() == "in"
+    }
+
+    private fun getScore(home: JsonNode, away: JsonNode): String {
+        return "${away.path("team").path("abbreviation").asText()} ${away.path("score").asText()}, " +
+            "${home.path("team").path("abbreviation").asText()} ${home.path("score").asText()}"
+    }
+
     private fun getApiGameTime(competition: JsonNode, home: JsonNode, away: JsonNode): String {
         val statusType = competition.path("status").path("type")
         return when {
-            statusType.path("completed").asBoolean(false) ->
-                "${away.path("team").path("abbreviation").asText()} ${away.path("score").asText()}, " +
-                    "${home.path("team").path("abbreviation").asText()} ${home.path("score").asText()}"
+            statusType.path("completed").asBoolean(false) -> getScore(home, away)
             statusType.path("state").asText() == "pre" ->
                 competition.path("date").asText()
             else ->
