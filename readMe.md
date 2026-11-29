@@ -77,10 +77,15 @@ Common route groups:
   - `GET /flash-cards`
 - `/spot-price`
   - `GET /spot-price`
-- `/recipe/pending` (all routes require `X-API-Key` header)
-  - `GET /recipe/pending`
-  - `POST /recipe/pending`
-  - `DELETE /recipe/pending/{id}`
+- `/recipe/pending` (all routes require the `X-API-Key` header)
+  - `POST /recipe/pending` - submit a recipe for review (submit key, `RECIPE_SUBMIT_API_KEY`)
+  - `GET /recipe/pending?status=PENDING|APPROVED` - list recipes, optionally by status (admin key, `API_KEY`)
+  - `GET /recipe/pending/count` - how many are waiting for review (admin key)
+  - `POST /recipe/pending/{id}/approve` - mark a recipe ready to publish and wake family-recipes (admin key)
+  - `DELETE /recipe/pending/{id}` - reject a recipe, or clear one family-recipes has published (admin key)
+
+A submitted recipe waits as `PENDING` until it is approved from home-page. family-recipes only
+publishes `APPROVED` recipes, then deletes them.
 
 Example:
 
@@ -93,8 +98,8 @@ Protected write example:
 ```bash
 curl -X POST "http://localhost:8090/recipe/pending" \
   -H "Content-Type: application/json" \
-  -H "X-API-Key: your_api_key" \
-  -d '{"title":"Recipe Name","url":"https://example.com/recipe"}'
+  -H "X-API-Key: your_submit_key" \
+  -d '{"name":"Recipe Name","author":"Someone","category":1,"ingredients":[],"instructions":"Cook it"}'
 ```
 
 ---
@@ -120,9 +125,10 @@ curl -X POST "http://localhost:8090/recipe/pending" \
 
 Environment variables:
 
-- `API_KEY=your_secret_key` — **required**, even locally; the app fails to start without it. Protects `/recipe/pending` (all routes)
+- `API_KEY=your_secret_key` — **required**, even locally; the app fails to start without it. The recipe admin key: reading, approving and deleting on `/recipe/pending`
+- `RECIPE_SUBMIT_API_KEY=your_secret_key` — optional. The key add-recipe ships to submit recipes; if unset, every submission is rejected
 - `CLEANING_SCHEDULE_API_KEY=your_secret_key` — optional. Protects the write routes on `/cleaning-schedule`; if unset, those routes reject every request rather than being open
-- `GITHUB_DISPATCH_TOKEN=your_github_token` — optional. Enables the `repository_dispatch` sent to `family-recipes` on new recipe submissions; if unset, the dispatch is skipped (logged, not an error)
+- `GITHUB_DISPATCH_TOKEN=your_github_token` — optional. Enables the `repository_dispatch` sent to `family-recipes` when a recipe is approved; if unset, the dispatch is skipped (logged, not an error)
 
 ### Run Locally
 
