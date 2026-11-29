@@ -4,7 +4,9 @@ import com.projects.homepageapi.models.PendingRecipe
 import com.projects.homepageapi.models.PendingRecipeStatus
 import com.projects.homepageapi.repositories.PendingRecipeRepository
 import com.projects.homepageapi.services.GithubDispatchService
+import com.projects.homepageapi.services.PendingRecipeStore
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.InjectMocks
@@ -25,6 +27,9 @@ internal class RecipeControllerTest {
     @Mock
     lateinit var githubDispatchService: GithubDispatchService
 
+    @Mock
+    lateinit var pendingRecipeStore: PendingRecipeStore
+
     @InjectMocks
     lateinit var controller: RecipeController
 
@@ -44,7 +49,8 @@ internal class RecipeControllerTest {
 
         val recipeCaptor = argumentCaptor<PendingRecipe>()
         verify(pendingRecipeRepository).save(recipeCaptor.capture())
-        assertEquals(0, recipeCaptor.firstValue.id)
+        verify(pendingRecipeStore).save(recipeCaptor.firstValue)
+        assertTrue(recipeCaptor.firstValue.id > 0)
         assertEquals("""{"name":"Chili","ingredients":[{"amount":0.5,"name":"onion"}]}""", recipeCaptor.firstValue.jsonPayload)
         assertEquals(PendingRecipeStatus.PENDING, recipeCaptor.firstValue.status)
         assertEquals(HttpStatus.CREATED, response.statusCode)
@@ -66,8 +72,38 @@ internal class RecipeControllerTest {
 
         val response = controller.deletePendingRecipe(1L)
 
+        verify(pendingRecipeStore).delete(1L)
         verify(pendingRecipeRepository).deleteById(1L)
         assertEquals(HttpStatus.NO_CONTENT, response.statusCode)
+    }
+
+    @Test
+    fun `should not save a submission the GitHub store couldn't keep`() {
+        whenever(pendingRecipeStore.save(any<PendingRecipe>())).thenThrow(IllegalStateException("GitHub down"))
+
+        val response = controller.createPendingRecipe(mapOf("name" to "Chili"))
+
+        assertEquals(HttpStatus.BAD_GATEWAY, response.statusCode)
+        verify(pendingRecipeRepository, never()).save(any<PendingRecipe>())
+    }
+
+    @Test
+    fun `should keep a recipe the GitHub store couldn't delete`() {
+        whenever(pendingRecipeRepository.existsById(1L)).thenReturn(true)
+        whenever(pendingRecipeStore.delete(1L)).thenThrow(IllegalStateException("GitHub down"))
+
+        val response = controller.deletePendingRecipe(1L)
+
+        assertEquals(HttpStatus.BAD_GATEWAY, response.statusCode)
+        verify(pendingRecipeRepository, never()).deleteById(any<Long>())
+    }
+
+    @Test
+    fun `should hand out increasing ids even within the same millisecond`() {
+        val ids = (1..50).map { controller.nextId() }
+
+        assertEquals(ids.sorted(), ids)
+        assertEquals(50, ids.toSet().size)
     }
 
     @Test
@@ -122,6 +158,7 @@ internal class RecipeControllerTest {
 
         assertEquals(HttpStatus.OK, response.statusCode)
         assertEquals(PendingRecipeStatus.APPROVED, response.body?.status)
+        verify(pendingRecipeStore).save(recipe.copy(status = PendingRecipeStatus.APPROVED))
         verify(githubDispatchService).dispatchRecipeSubmitted()
     }
 

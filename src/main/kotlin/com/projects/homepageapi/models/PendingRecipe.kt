@@ -3,8 +3,6 @@ package com.projects.homepageapi.models
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
-import jakarta.persistence.GeneratedValue
-import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.Lob
 
@@ -15,7 +13,9 @@ enum class PendingRecipeStatus {
 
 @Entity
 data class PendingRecipe(
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    // Assigned by the controller, not the database, so ids stay the same after a restart reloads
+    // recipes from the GitHub store
+    @Id
     val id: Long = 0,
 
     // The submitted recipe as JSON text

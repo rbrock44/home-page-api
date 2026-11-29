@@ -87,6 +87,11 @@ Common route groups:
 A submitted recipe waits as `PENDING` until it is approved from home-page. family-recipes only
 publishes `APPROVED` recipes, then deletes them.
 
+The database is in-memory, so pending recipes are also kept as one file each (`recipes/<id>.json`) in the
+private [family-recipes-pending](https://github.com/rbrock44/family-recipes-pending) repo. Every submit,
+approve and delete is written there first (the request fails with `502` if GitHub can't take it), and the
+files are loaded back in on startup. Ids are time-based, so they never repeat one already stored.
+
 Example:
 
 ```bash
@@ -110,7 +115,7 @@ curl -X POST "http://localhost:8090/recipe/pending" \
 - Framework: `Spring Boot 4`
 - Build Tool: `Gradle (Kotlin DSL)`
 - Java Version: `21`
-- Database: `H2 (in-memory)`
+- Database: `H2 (in-memory)`, with pending recipes also stored in a private GitHub repo
 - Parsing/Scraping: `Jsoup`
 - API Docs: `springdoc-openapi 3` (OpenAPI 3 + Swagger UI)
 - Testing: `JUnit 6`, `Spring Boot Test`, `Mockito 5`
@@ -128,6 +133,7 @@ Environment variables:
 - `API_KEY=your_secret_key` — **required**, even locally; the app fails to start without it. The recipe admin key: reading, approving and deleting on `/recipe/pending`
 - `RECIPE_SUBMIT_API_KEY=your_secret_key` — optional. The key add-recipe ships to submit recipes; if unset, every submission is rejected
 - `CLEANING_SCHEDULE_API_KEY=your_secret_key` — optional. Protects the write routes on `/cleaning-schedule`; if unset, those routes reject every request rather than being open
+- `GITHUB_PENDING_TOKEN=your_github_token` — optional locally, needed in production. A fine-grained token with **Contents: read and write** on `family-recipes-pending` only; it keeps pending recipes across restarts. If unset, recipes live only in memory
 - `GITHUB_DISPATCH_TOKEN=your_github_token` — optional. Enables the `repository_dispatch` sent to `family-recipes` when a recipe is approved; if unset, the dispatch is skipped (logged, not an error)
 
 ### Run Locally

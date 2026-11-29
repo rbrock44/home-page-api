@@ -6,6 +6,7 @@ import com.projects.homepageapi.models.PendingRecipe
 import com.projects.homepageapi.models.PendingRecipeStatus
 import com.projects.homepageapi.repositories.PendingRecipeRepository
 import com.projects.homepageapi.services.GithubDispatchService
+import com.projects.homepageapi.services.PendingRecipeStore
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -40,14 +41,18 @@ import org.springframework.web.bind.annotation.RestController
 )
 class RecipeController(
     @Autowired private val pendingRecipeRepository: PendingRecipeRepository,
-    @Autowired private val githubDispatchService: GithubDispatchService
+    @Autowired private val githubDispatchService: GithubDispatchService,
+    @Autowired private val pendingRecipeStore: PendingRecipeStore
 ) {
     private val objectMapper = ObjectMapper()
+    private var lastId = 0L
 
     // Submitted from add-recipe; waits for review before family-recipes will publish it
     @PostMapping("")
     fun createPendingRecipe(@RequestBody jsonPayload: Map<String, Any?>): ResponseEntity<PendingRecipe> {
-        val pendingRecipe = PendingRecipe(jsonPayload = objectMapper.writeValueAsString(jsonPayload))
+        val pendingRecipe = PendingRecipe(id = nextId(), jsonPayload = objectMapper.writeValueAsString(jsonPayload))
+        // the GitHub copy is the one that survives a restart, so it has to succeed first
+        if (!storeOrFail { pendingRecipeStore.save(pendingRecipe) }) return ResponseEntity(HttpStatus.BAD_GATEWAY)
         val saved = pendingRecipeRepository.save(pendingRecipe)
         return ResponseEntity(saved, HttpStatus.CREATED)
     }
@@ -55,6 +60,7 @@ class RecipeController(
     @DeleteMapping("/{id}")
     fun deletePendingRecipe(@PathVariable id: Long): ResponseEntity<Void> {
         if (pendingRecipeRepository.existsById(id)) {
+            if (!storeOrFail { pendingRecipeStore.delete(id) }) return ResponseEntity(HttpStatus.BAD_GATEWAY)
             pendingRecipeRepository.deleteById(id)
             return ResponseEntity(HttpStatus.NO_CONTENT)
         }
@@ -78,8 +84,27 @@ class RecipeController(
     @PostMapping("/{id}/approve")
     fun approvePendingRecipe(@PathVariable id: Long): ResponseEntity<PendingRecipe> {
         val recipe = pendingRecipeRepository.findById(id).orElse(null) ?: return ResponseEntity(HttpStatus.NOT_FOUND)
-        val approved = pendingRecipeRepository.save(recipe.copy(status = PendingRecipeStatus.APPROVED))
+        val approved = recipe.copy(status = PendingRecipeStatus.APPROVED)
+        if (!storeOrFail { pendingRecipeStore.save(approved) }) return ResponseEntity(HttpStatus.BAD_GATEWAY)
+        val saved = pendingRecipeRepository.save(approved)
         githubDispatchService.dispatchRecipeSubmitted()
-        return ResponseEntity(approved, HttpStatus.OK)
+        return ResponseEntity(saved, HttpStatus.OK)
+    }
+
+    // Time-based, so an id never repeats one already sitting in the GitHub store, even right after a restart
+    @Synchronized
+    internal fun nextId(): Long {
+        lastId = maxOf(System.currentTimeMillis(), lastId + 1)
+        return lastId
+    }
+
+    private fun storeOrFail(write: () -> Unit): Boolean {
+        return try {
+            write()
+            true
+        } catch (e: Exception) {
+            println("Pending recipe store error: ${e.message}")
+            false
+        }
     }
 }
