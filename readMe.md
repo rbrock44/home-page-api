@@ -1,26 +1,26 @@
-# HomePageApi
+# Home Page API
 
 > Backend API for my personal dashboard ecosystem (Home Page, Cleaning Schedule, Flash Cards, Utilities, and more) <br/>
 > [Live - Home Page API](https://home-page-api.ryan-brock.com/)
 
 ---
 
-## 📚 Table of Contents
+## Table of Contents
 
-- [What's My Purpose?](#-whats-my-purpose)
-- [How to Use](#-how-to-use)
-- [Technologies](#-technologies)
-- [Getting Started (Local Setup)](#-getting-started-local-setup)
+- [What's My Purpose?](#whats-my-purpose)
+- [How to Use](#how-to-use)
+- [Technologies](#technologies)
+- [Getting Started (Local Setup)](#getting-started-local-setup)
   - [Run Locally](#run-locally)
   - [Test](#test)
-  - [GitHub Hooks](#github-hooks)
+  - [GitHub Actions](#github-actions)
   - [Build](#build)
   - [Deploy](#deploy)
-- [How to Contribute](#-how-to-contribute)
+- [How to Contribute](#how-to-contribute)
 
 ---
 
-## 🧠 What's My Purpose?
+## What's My Purpose?
 
 This is a Kotlin + Spring Boot backend API that powers multiple frontend projects by aggregating data from web sources and local repositories, then exposing that data through REST endpoints.
 
@@ -34,7 +34,7 @@ Primary features include:
 
 ---
 
-## 🚦 How to Use
+## How to Use
 
 Run the API, then call endpoints from your frontend or via cURL/Postman.
 
@@ -99,7 +99,7 @@ curl -X POST "http://localhost:8090/recipe/pending" \
 
 ---
 
-## 🛠 Technologies
+## Technologies
 
 - Language: `Kotlin 2`
 - Framework: `Spring Boot 4`
@@ -113,18 +113,16 @@ curl -X POST "http://localhost:8090/recipe/pending" \
 
 ---
 
-## 🚀 Getting Started (Local Setup)
+## Getting Started (Local Setup)
 
 - Install [Java 21](https://adoptium.net/)
-- Clone [repo](https://github.com/rbrock44/home-page-api)
+- Clone the [repo](https://github.com/rbrock44/home-page-api)
 
 Environment variables:
 
 - `API_KEY=your_secret_key` — **required**, even locally; the app fails to start without it. Protects `/recipe/pending` (all routes)
 - `CLEANING_SCHEDULE_API_KEY=your_secret_key` — optional. Protects the write routes on `/cleaning-schedule`; if unset, those routes reject every request rather than being open
 - `GITHUB_DISPATCH_TOKEN=your_github_token` — optional. Enables the `repository_dispatch` sent to `family-recipes` on new recipe submissions; if unset, the dispatch is skipped (logged, not an error)
-
----
 
 ### Run Locally
 
@@ -134,8 +132,6 @@ Environment variables:
 
 The app runs on `http://localhost:8090` by default.
 
----
-
 ### Test
 
 - Unit/Integration
@@ -143,22 +139,19 @@ The app runs on `http://localhost:8090` by default.
 - Single test class
   - `./gradlew test --tests "com.projects.homepageapi.services.CleaningScheduleServiceTest"`
 
----
+### GitHub Actions
 
-### GitHub Hooks
-
-- No GitHub hook deployment is required for local development
-- Deployment to Heroku happens automatically via GitHub Actions on push to `master`
-
----
+- `deploy.yml`
+    - Trigger: push to `master`
+    - Steps: runs `./gradlew test`, then pushes the code to Heroku, which builds and releases it
+    - Required secrets:
+        - `HEROKU_API_KEY`: Heroku API key used for the push
 
 ### Build
 
 Run `./gradlew build` to compile and package the project.
 
 Build artifacts are generated under `build/libs/`.
-
----
 
 ### Deploy
 
@@ -176,8 +169,7 @@ Heroku handles SSL for the deployed app.
 
 ---
 
-## 🤝 How to Contribute
+## How to Contribute
 
 Found a typo or a small, obvious fix? Open a PR directly.
 Want to change behavior or add something bigger? Open an issue first so we can talk it through before you put in the work.
-
