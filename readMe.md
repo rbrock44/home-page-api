@@ -101,14 +101,14 @@ curl -X POST "http://localhost:8090/recipe/pending" \
 
 ## 🛠 Technologies
 
-- Language: `Kotlin`
+- Language: `Kotlin 2`
 - Framework: `Spring Boot 4`
 - Build Tool: `Gradle (Kotlin DSL)`
 - Java Version: `21`
 - Database: `H2 (in-memory)`
 - Parsing/Scraping: `Jsoup`
-- API Docs: `springdoc-openapi` (OpenAPI 3 + Swagger UI)
-- Testing: `JUnit 5`, `Spring Boot Test`, `Mockito`
+- API Docs: `springdoc-openapi 3` (OpenAPI 3 + Swagger UI)
+- Testing: `JUnit 6`, `Spring Boot Test`, `Mockito 5`
 - Deployment: `Heroku`
 
 ---
