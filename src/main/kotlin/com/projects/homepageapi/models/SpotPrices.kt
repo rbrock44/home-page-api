@@ -22,7 +22,8 @@ data class SpotPrices(
     companion object {
         @JvmStatic
         fun getElement(doc: Document): String? {
-           return doc.selectFirst("h3")?.text()?.trim()
+           // CSS-module class carries a build hash suffix, so match on the prefix
+           return doc.selectFirst("table[class^=CommodityPrice_weights] tbody tr:first-child td")?.text()?.trim()
         }
     }
 }
